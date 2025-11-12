@@ -1,0 +1,151 @@
+/* ===========================
+   Global body and fonts
+   =========================== */
+body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.6;
+    color: #222;
+    max-width: 1100px;
+    margin: 1.5rem auto;
+    padding: 0 1.25rem;
+    background-color: #fdfdfd;
+}
+
+/* ===========================
+   Title styling
+   =========================== */
+h1 {
+    color: #004466;               /* dark teal */
+    font-size: 2.5rem;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 1rem;
+    border-bottom: 3px solid #00a1e0;
+    padding-bottom: 10px;
+}
+
+/* Headings */
+h2, h3, h4 {
+    color: #0b3558;
+    font-weight: 600;
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+
+/* Table of Contents */
+#TOC {
+    border: 1px solid #e1e8f2;
+    padding: 12px;
+    border-radius: 6px;
+    background: #f0f7fb;
+}
+
+/* Paragraphs */
+p {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+}
+
+/* ===========================
+   Code blocks
+   =========================== */
+pre, code {
+    background-color: #f6f8fb;
+    border: 1px solid #d0d7e0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-family: 'Source Code Pro', monospace;
+    font-size: 0.95rem;
+    color: #003366;
+}
+
+/* Inline code */
+code {
+    padding: 2px 5px;
+}
+
+/* ===========================
+   Tables
+   =========================== */
+table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-bottom: 1rem;
+}
+table th {
+    background-color: #007acc;
+    color: white;
+    text-align: left;
+    padding: 10px;
+    font-weight: 600;
+}
+table td {
+    border-bottom: 1px solid #eee;
+    padding: 8px;
+}
+
+/* ===========================
+   Figures and plots
+   =========================== */
+.figure {
+    text-align: center;
+    margin: 20px 0;
+}
+.fig-caption {
+    color: #004466;
+    font-size: 0.9rem;
+    margin-top: 6px;
+    font-style: italic;
+}
+
+/* Grid layout for multiple plots */
+.grid-boxplots {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+.grid-boxplots img {
+    width: 100%;
+    height: auto;
+    border: 1px solid #d0d7e0;
+    border-radius: 6px;
+    box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+}
+
+/* Links */
+a {
+    color: #007acc;
+    text-decoration: none;
+}
+a:hover {
+    text-decoration: underline;
+}
+
+/* Footer */
+.footer {
+    margin-top: 50px;
+    border-top: 1px solid #d0d7e0;
+    padding-top: 10px;
+    font-size: 0.9rem;
+    color: #666;
+}
+
+/* Highlight important text */
+strong {
+    color: #004466;
+}
+em {
+    color: #004466;
+    font-style: italic;
+}
+
+/* Callout / notes styling */
+.note {
+    background: #e6f2ff;
+    border-left: 5px solid #007acc;
+    padding: 10px 15px;
+    margin: 10px 0;
+    border-radius: 5px;
+}

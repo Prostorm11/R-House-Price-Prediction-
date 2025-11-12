@@ -1,0 +1,28 @@
+{
+    "id": "3EED2A63",
+    "path": "~/R projects/Estate Price Prediction/Real_Estate_Project.Rmd",
+    "project_path": "Real_Estate_Project.Rmd",
+    "type": "r_markdown",
+    "hash": "1807368515",
+    "contents": "",
+    "dirty": false,
+    "created": 1761309483503.0,
+    "source_on_save": false,
+    "relative_order": 1,
+    "properties": {
+        "tempName": "Untitled1",
+        "chunk_output_type": "inline",
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "1,0",
+        "scrollLine": "0"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1761309540,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1761309540431,
+    "read_only": false,
+    "read_only_alternatives": []
+}

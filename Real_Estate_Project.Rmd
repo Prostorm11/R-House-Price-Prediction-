@@ -1,0 +1,929 @@
+---
+
+title: "redicting Real Estate House-Prices using Advanced-Regression-Techniques"
+author: "Isaac QUARTEY, Derrick MARFO and Frederick AMARTEY"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    css: style.css
+    toc: true
+    toc_depth: 3
+---
+
+## Installs
+
+## Loading Test And Train Data
+
+```{r}
+
+df_train<- read.csv("train.csv")
+
+df_test<- read.csv(("test.csv"))
+head(df_train)
+head(df_test)
+```
+
+# Exploratory Data And Analysis
+
+### Data Exploring
+
+```{r}
+train_size<- nrow(df_train)
+test_size<- nrow(df_train)
+
+print(paste("Train Data Size:",train_size ))
+print(paste("Test Data Size:", test_size))
+
+cat("---- NA Summary Train Data----\n")
+na_counts_train <- colSums(is.na(df_train))
+
+na_summary_train <- data.frame(
+  Column = names(df_train),
+  Missing = na_counts_train,
+  stringsAsFactors = FALSE
+)
+na_summary_train
+
+cat("---- NA Summary Test Day ----\n")
+na_counts_test <- colSums(is.na(df_test))
+
+na_summary_test <- data.frame(
+  Column = names(df_test),
+  Missing = na_counts_test,
+  stringsAsFactors = FALSE
+)
+na_summary_test
+```
+
+### Changing Tangible NA With Corresponding Values Per Instruction
+
+```{r}
+# ---- Meaningful NA replacements ----
+
+# Basement-related NAs → "None"
+bsmt_vars <- c("BsmtQual", "BsmtCond", "BsmtExposure", "BsmtFinType1", "BsmtFinType2")
+
+# Garage-related NAs → "None"
+garage_vars <- c("GarageType", "GarageFinish", "GarageQual", "GarageCond")
+
+# Others: features where NA means "No such feature"
+other_none_vars <- c("Alley", "FireplaceQu", "PoolQC", "Fence", "MiscFeature")
+
+# Apply replacements for both train and test
+for (var in c(bsmt_vars, garage_vars, other_none_vars)) {
+  if (var %in% names(df_train)) {
+    df_train[[var]] <- as.character(df_train[[var]])
+    df_train[[var]][is.na(df_train[[var]])] <- "None"
+    df_train[[var]] <- as.factor(df_train[[var]])
+  }
+  
+  if (var %in% names(df_test)) {
+    df_test[[var]] <- as.character(df_test[[var]])
+    df_test[[var]][is.na(df_test[[var]])] <- "None"
+    df_test[[var]] <- as.factor(df_test[[var]])
+  }
+}
+
+```
+
+### Dropping Null Values And Columns
+
+```{r}
+##cols_to_drop <- c("Alley", "PoolQC", "MiscFeature","Fence")
+#df_train[ , cols_to_drop] <- NULL
+#df_test[ , cols_to_drop] <- NULL
+```
+
+```{r}
+na_counts_train <- colSums(is.na(df_train))
+
+# Get data types for each column
+data_types <- sapply(df_train, class)
+
+# Create a summary data frame
+na_summary_train <- data.frame(
+  Column = names(df_train),
+  Type = unname(data_types),
+  Missing = na_counts_train,
+  stringsAsFactors = FALSE
+)
+na_summary_train
+na_counts_test <- colSums(is.na(df_test))
+
+# Get data types for each column
+data_types <- sapply(df_test, class)
+
+# Create a summary data frame
+na_summary_test <- data.frame(
+  Column = names(df_test),
+  Type = unname(data_types),
+  Missing = na_counts_test,
+  stringsAsFactors = FALSE
+)
+na_summary_test
+```
+
+### Replacing NA Values Categorical
+
+#### Train_data
+
+```{r}
+columns_to_replace_categorical= c("MasVnrType","BsmtQual","BsmtCond","BsmtExposure","BsmtFinType1","BsmtFinType2","Electrical","FireplaceQu","GarageType","GarageFinish","GarageQual","GarageCond")
+
+
+get_mode <- function(x) {
+  ux <- unique(x[!is.na(x)])   # remove NA before computing mode
+  ux[which.max(tabulate(match(x, ux)))]
+}
+
+# Loop through each column and replace NA with mode
+for (col in columns_to_replace_categorical) {
+  if (col %in% names(df_train)) {
+    mode_value <- get_mode(df_train[[col]])
+    df_train[[col]][is.na(df_train[[col]])] <- mode_value
+  }
+}
+
+colSums(is.na(df_train[columns_to_replace_categorical]))
+
+
+```
+
+#### Test_data
+
+```{r}
+columns_to_replace_categorical= c("MSZoning","Exterior1st","Exterior2nd","MasVnrType","BsmtQual","BsmtCond","BsmtExposure","BsmtFinType1","BsmtFinType2","KitchenQual","Functional","FireplaceQu","GarageType","GarageFinish","GarageQual","GarageCond","SaleType","Utilities")
+
+
+get_mode <- function(x) {
+  ux <- unique(x[!is.na(x)])   # remove NA before computing mode
+  ux[which.max(tabulate(match(x, ux)))]
+}
+
+# Loop through each column and replace NA with mode
+for (col in columns_to_replace_categorical) {
+  if (col %in% names(df_test)) {
+    mode_value <- get_mode(df_test[[col]])
+    df_test[[col]][is.na(df_test[[col]])] <- mode_value
+  }
+}
+
+colSums(is.na(df_test[columns_to_replace_categorical]))
+```
+
+### Replacing NA values Numerical
+
+#### train_data
+
+```{r}
+
+columns_to_replace_numerical <- c("LotFrontage", "MasVnrArea", "GarageYrBlt")
+
+# Loop through each numeric column and replace NA with median
+for (col in columns_to_replace_numerical) {
+  if (col %in% names(df_train)) {
+    median_value <- median(df_train[[col]], na.rm = TRUE)
+    df_train[[col]][is.na(df_train[[col]])] <- median_value
+  }
+}
+
+colSums(is.na(df_train[columns_to_replace_numerical]))
+
+```
+
+#### test_data
+
+```{r}
+columns_to_replace_numerical <-c("LotFrontage","MasVnrArea","BsmtFinSF1","BsmtFinSF2","BsmtUnfSF","TotalBsmtSF","BsmtFullBath","BsmtHalfBath","GarageYrBlt","GarageCars","GarageArea")
+
+# Loop through each numeric column and replace NA with median
+for (col in columns_to_replace_numerical) {
+  if (col %in% names(df_test)) {
+    median_value <- median(df_test[[col]], na.rm = TRUE)
+    df_test[[col]][is.na(df_test[[col]])] <- median_value
+  }
+}
+
+colSums(is.na(df_test[columns_to_replace_numerical]))
+```
+
+```{r}
+df_train <- subset(df_train, select = -Id)
+df_test <- subset(df_test,select = -Id)
+```
+
+#### Numerical Columns Outlier Detection
+
+```{r , echo=TRUE, message=FALSE, warning=FALSE}
+
+library(reshape2)
+library(ggplot2)
+library(skimr) 
+library(dplyr)
+
+# Select only numeric predictors (exclude SalePrice)
+numeric_features <- df_train[, sapply(df_train, is.numeric)]
+numeric_features <- subset(numeric_features, select = -SalePrice)
+
+# Run skim() on numeric features
+skim_out <- skim(numeric_features)
+
+# Round numeric columns in skim output
+skim_out <- skim_out %>%
+  mutate(across(where(is.numeric), ~ round(., 2)))
+
+# Print skim summary
+print(skim_out)
+
+# Reshape numeric features into long format for plotting
+df_long <- melt(numeric_features)
+
+# Boxplot for all numeric features
+ggplot(df_long, aes(x = variable, y = value)) +
+  geom_boxplot(fill = "skyblue", color = "black") +
+  labs(title = "Boxplots of Numeric Features (Train Set)",
+       x = "Features", y = "Values") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+```
+
+### Categorical Imbalance Evaluation
+
+```{r, echo=TRUE, message=FALSE, warning=FALSE}
+library(purrr)
+categorical_features <- df_train[, !sapply(df_train, is.numeric)]
+
+# Barplots showing count per category
+plots_freq <- map(names(categorical_features), function(var) {
+  ggplot(df_train, aes(x = .data[[var]])) +
+    geom_bar(fill = "skyblue") +
+    labs(title = paste("Count of", var),
+         x = var, y = "Count") +
+    theme_minimal() +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1))
+})
+
+
+for (p in plots_freq) {
+  print(p)
+}
+
+
+```
+
+```{r , echo=TRUE, message=FALSE, warning=FALSE}
+library(caret)
+nzv <- nearZeroVar(df_train, saveMetrics = TRUE)
+nzv[nzv$nzv == TRUE, ]
+```
+
+#### Relationship between Catgorical and Saleprice(target)
+
+```{r}
+# Barplots showing average SalePrice per category
+plots_saleprice <- map(names(categorical_features), function(var) {
+  ggplot(df_train, aes(x = .data[[var]], y = SalePrice)) +
+    geom_bar(stat = "summary", fun = "mean", fill = "orange") +
+    labs(title = paste("Average SalePrice by", var),
+         x = var, y = "Average SalePrice") +
+    theme_minimal() +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1))
+})
+
+
+for (p in plots_saleprice) {
+  print(p)
+}
+
+```
+
+## Feature Engineering
+
+#### Handling Outliers
+
+```{r}
+# Calculate 75th percentile
+Q3 <- quantile(df_train$LotArea, 0.75, na.rm = TRUE)
+IQR_val <- IQR(df_train$LotArea, na.rm = TRUE)
+
+# Define upper cap: Q3 + 1.5*IQR (classic rule) or your custom surplus
+upper_cap <- Q3 + 1.5 * IQR_val
+
+# Number of rows affected
+sum(df_train$LotArea > upper_cap)
+
+# Cap the outliers
+df_train$LotArea <- ifelse(df_train$LotArea > upper_cap, upper_cap, df_train$LotArea)
+
+```
+
+```{r}
+# Calculate 75th percentile
+Q3 <- quantile(df_train$MiscVal, 0.75, na.rm = TRUE)
+IQR_val <- IQR(df_train$MiscVal, na.rm = TRUE)
+
+# Define upper cap: Q3 + 1.5*IQR (classic rule) or your custom surplus
+upper_cap <- Q3 + 1.5 * IQR_val
+
+# Number of rows affected
+sum(df_train$MiscVal > upper_cap)
+
+# Cap the outliers
+df_train$MiscVal <- ifelse(df_train$MiscVal > upper_cap, upper_cap, df_train$MiscVal)
+```
+
+```{r}
+# Calculate 75th percentile
+Q3 <- quantile(df_train$MasVnrArea, 0.75, na.rm = TRUE)
+IQR_val <- IQR(df_train$MasVnrArea, na.rm = TRUE)
+
+# Define upper cap: Q3 + 1.5*IQR (classic rule) or your custom surplus
+upper_cap <- Q3 + 1.5 * IQR_val
+
+# Number of rows affected
+sum(df_train$MasVnrArea > upper_cap)
+
+# Cap the outliers
+df_train$MasVnrArea <- ifelse(df_train$MasVnrArea > upper_cap, upper_cap, df_train$MasVnrArea)
+```
+
+```{r , echo=TRUE, message=FALSE, warning=FALSE}
+library(reshape2)
+library(ggplot2)
+library(skimr) 
+
+library(dplyr)
+
+
+
+
+# Select only numeric predictors (exclude SalePrice)
+numeric_features <- df_train[, sapply(df_train, is.numeric)]
+numeric_features <- subset(numeric_features, select = -SalePrice)
+
+
+
+# Round numeric columns only
+skim_out <- skim_out %>%
+  mutate(across(where(is.numeric), ~ round(., 2)))
+
+skim_out
+head(numeric_features)
+
+# Reshape numeric features into long format
+df_long <- melt(numeric_features)
+
+# Boxplot for all numeric features
+ggplot(df_long, aes(x = variable, y = value)) +
+  geom_boxplot(fill = "skyblue", color = "black") +
+  labs(title = "Boxplots of Numeric Features (Train Set)",
+       x = "Features", y = "Values") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+#### Individual Boxplot Visualization
+
+```{r, echo=TRUE, message=FALSE, warning=FALSE}
+library(ggplot2)
+
+
+# Select numeric features (excluding SalePrice)
+numeric_features <- df_train[, sapply(df_train, is.numeric)]
+numeric_features <- subset(numeric_features, select = -SalePrice)
+
+# Generate boxplots for all numeric features
+plots <- map(names(numeric_features), function(var) {
+  ggplot(df_train, aes(y = .data[[var]])) +
+    geom_boxplot(fill = "skyblue", color = "black") +
+    labs(title = paste("Boxplot of", var),
+         x = "", y = var) +
+    theme_minimal() +
+    theme(
+      plot.title = element_text(hjust = 0.5),
+      axis.text.x = element_blank(),
+      axis.ticks.x = element_blank()
+    )
+})
+
+# Print all plots
+for (p in plots) {
+  print(p)
+}
+
+
+```
+
+#### Histogram to check disribution of numerical_data
+
+```{r , echo=TRUE, message=FALSE, warning=FALSE}
+library(ggplot2)
+library(purrr)
+library(reshape2)
+
+# Select numeric features (excluding SalePrice)
+numeric_features <- df_train[, sapply(df_train, is.numeric)]
+numeric_features <- subset(numeric_features, select = -SalePrice)
+
+# Plot histograms for all numeric features
+plots <- map(names(numeric_features), function(var) {
+  ggplot(df_train, aes(x = .data[[var]])) +
+    geom_histogram(fill = "skyblue", color = "white", bins = 30) +
+    labs(title = paste("Distribution of", var),
+         x = var, y = "Count") +
+    theme_minimal()
+})
+
+# Print all plots
+for (p in plots) {
+  print(p)
+}
+
+```
+
+#### Numerical Features Relationship with the Target(SalePrice)
+
+```{r, echo=TRUE, message=FALSE, warning=FALSE}
+library(ggplot2)
+library(purrr)
+
+# Select numeric features (excluding SalePrice)
+numeric_features <- df_train[, sapply(df_train, is.numeric)]
+numeric_features <- subset(numeric_features, select = -SalePrice)
+
+# Generate scatterplots for each numeric feature against SalePrice
+plots <- map(names(numeric_features), function(var) {
+  ggplot(df_train, aes(x = .data[[var]], y = SalePrice)) +
+    geom_point(alpha = 0.6, color = "skyblue") +
+    geom_smooth(method = "lm", se = FALSE, color = "red", linetype = "dashed") +
+    labs(title = paste("Relationship between", var, "and SalePrice"),
+         x = var, y = "SalePrice") +
+    theme_minimal()
+})
+
+# Print all plots
+for (p in plots) {
+  print(p)
+}
+
+```
+
+```{r}
+# Define thresholds for numeric features
+thresholds <- list(
+  LotFrontage = 200,
+  BsmtFinSF1 = 2000,
+  TotalBsmtSF = 3000,
+  X1stFlrSF = 3000,
+  GrLivArea = 4500,
+  GarageArea = 1250,
+  WoodDeckSF = 750,
+  OpenPorchSF = 400,
+  EnclosedPorch = 300
+)
+
+# Store initial row count
+initial_rows <- nrow(df_train)
+
+# Loop through each feature and filter
+for (feature in names(thresholds)) {
+  threshold_value <- thresholds[[feature]]
+  
+  before <- nrow(df_train)
+  df_train <- df_train[df_train[[feature]] <= threshold_value | is.na(df_train[[feature]]), ]
+  after <- nrow(df_train)
+  
+  removed <- before - after
+  message(sprintf("Feature: %-15s | Threshold: %-6d | Rows removed: %-5d", 
+                  feature, threshold_value, removed))
+}
+
+# Print total rows remaining
+cat("\nTotal rows after cleaning:", nrow(df_train), 
+    "\nTotal rows removed:", initial_rows - nrow(df_train), "\n")
+
+```
+
+```{r}
+# Histogram of SalePrice
+ggplot(df_train, aes(x = SalePrice)) +
+  geom_histogram(fill = "skyblue", color = "white", bins = 30) +
+  labs(title = "Distribution of SalePrice", x = "Sale Price", y = "Count")
+
+# Log-transform view (it's skewed)
+ggplot(df_train, aes(x = log(SalePrice))) + 
+  geom_histogram(fill = "orange", color = "white", bins = 30) +
+  labs(title = "Log-Transformed SalePrice", x = "log(SalePrice)", y = "Count")
+```
+
+### Top 15 Correlation with SalePrice
+
+```{r, echo=TRUE, message=FALSE, warning=FALSE}
+df_train_raw <- df_train
+numeric_vars <- df_train_raw %>% select(where(is.numeric))
+
+corrs <- numeric_vars %>%
+  cor(use = "pairwise.complete.obs") %>%
+  as.data.frame()
+
+corr_with_saleprice <- corrs %>%
+  select(SalePrice) %>%
+  mutate(feature = rownames(corrs)) %>%
+  filter(feature != "SalePrice") %>%
+  arrange(desc(SalePrice))
+
+top_corr <- head(corr_with_saleprice, 15)
+
+ggplot(top_corr, aes(x = reorder(feature, SalePrice), y = SalePrice)) +
+  geom_bar(stat = "identity", fill = "steelblue") +
+  coord_flip() +
+  labs(title = "Top 15 Features Most Correlated with SalePrice",
+       x = "Feature", y = "Correlation with SalePrice") +
+  theme_minimal()
+
+```
+
+### Impact of Overall Quality
+
+```{r}
+ggplot(df_train_raw, aes(x = factor(OverallQual), y = SalePrice)) +
+  geom_boxplot(fill = "orange") +
+  labs(title = "Impact of Overall Quality on SalePrice",
+       x = "Overall Quality", y = "Sale Price") +
+  theme_minimal()
+```
+
+### Price by Neighborhood
+
+```{r}
+ggplot(df_train_raw, aes(x = Neighborhood, y = SalePrice)) +
+  geom_boxplot(fill = "lightblue") +
+  labs(title = "Sale Price Distribution by Neighborhood",
+       x = "Neighborhood", y = "Sale Price") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+### Size-Price Relationship (TotalSF vs SalePrice)
+
+```{r}
+df_train_raw <- df_train_raw %>%
+  mutate(TotalSF = TotalBsmtSF + X1stFlrSF + X2ndFlrSF)
+
+ggplot(df_train_raw, aes(x = TotalSF, y = SalePrice, color = factor(OverallQual))) +
+  geom_point(alpha = 0.7) +
+  labs(title = "Relationship Between Total Square Footage and SalePrice",
+       x = "Total Square Footage (TotalSF)", y = "Sale Price",
+       color = "Overall Quality") +
+  theme_minimal()
+```
+
+#### Label Encoding
+
+```{r}
+# Define all ordinal columns and their order
+ordinal_map <- list(
+  ExterQual = c("Po", "Fa", "TA", "Gd", "Ex"),
+  ExterCond = c("Po", "Fa", "TA", "Gd", "Ex"),
+  BsmtQual = c("None", "Po", "Fa", "TA", "Gd", "Ex"),
+  BsmtCond = c("None", "Po", "Fa", "TA", "Gd", "Ex"),
+  HeatingQC = c("Po", "Fa", "TA", "Gd", "Ex"),
+  KitchenQual = c("Po", "Fa", "TA", "Gd", "Ex"),
+  FireplaceQu = c("None", "Po", "Fa", "TA", "Gd", "Ex"),
+  GarageQual = c("None", "Po", "Fa", "TA", "Gd", "Ex"),
+  GarageCond = c("None", "Po", "Fa", "TA", "Gd", "Ex"),
+  PoolQC = c("None", "Fa", "TA", "Gd", "Ex"),
+  BsmtExposure = c("None", "No", "Mn", "Av", "Gd"),
+  BsmtFinType1 = c("None", "Unf", "LwQ", "BLQ", "Rec", "ALQ", "GLQ"),
+  BsmtFinType2 = c("None", "Unf", "LwQ", "BLQ", "Rec", "ALQ", "GLQ"),
+  GarageFinish = c("None", "Unf", "RFn", "Fin"),
+  PavedDrive = c("N", "P", "Y"),
+  Functional = c("Sal", "Sev", "Maj2", "Maj1", "Mod", "Min2", "Min1", "Typ"),
+  LotShape = c("IR3", "IR2", "IR1", "Reg"),
+  LandSlope = c("Sev", "Mod", "Gtl"),
+  Utilities = c("ELO", "NoSeWa", "NoSewr", "AllPub"),
+  Fence = c("None", "MnWw", "GdWo", "MnPrv", "GdPrv")
+)
+
+
+# Function to apply ordinal encoding
+ordinal_encode <- function(df, mapping) {
+  for (col in names(mapping)) {
+    if (col %in% names(df)) {
+      df[[col]] <- as.integer(factor(df[[col]],
+                                     levels = mapping[[col]],
+                                     ordered = TRUE))
+    }
+  }
+  return(df)
+}
+
+# Apply to both train and test
+df_train <- ordinal_encode(df_train, ordinal_map)
+df_test <- ordinal_encode(df_test, ordinal_map)
+
+```
+
+```{r}
+# Check how many NAs you have
+sum(is.na(df_train))
+
+# Option 1: Replace all remaining NAs with median (numeric) or mode (factor)
+for (col in names(df_train)) {
+  if (is.numeric(df_train[[col]])) {
+    df_train[[col]][is.na(df_train[[col]])] <- median(df_train[[col]], na.rm = TRUE)
+  } else {
+    mode_val <- names(which.max(table(df_train[[col]])))
+    df_train[[col]][is.na(df_train[[col]])] <- mode_val
+  }
+}
+
+
+```
+
+#### one hot encoding
+
+```{r, echo=TRUE, message=FALSE, warning=FALSE}
+library(caret)
+
+# Convert characters to factors
+df_train[] <- lapply(df_train, function(x) if(is.character(x)) as.factor(x) else x)
+df_test[]  <- lapply(df_test,  function(x) if(is.character(x)) as.factor(x) else x)
+
+# Align factor levels across train and test
+for (col in intersect(names(df_train), names(df_test))) {
+  if (is.factor(df_train[[col]])) {
+    common_levels <- union(levels(df_train[[col]]), levels(df_test[[col]]))
+    df_train[[col]] <- factor(df_train[[col]], levels = common_levels)
+    df_test[[col]]  <- factor(df_test[[col]],  levels = common_levels)
+  }
+}
+
+# Remove target column before encoding
+train_features <- df_train[, setdiff(names(df_train), "SalePrice")]
+
+# Create dummy encoder from training
+dummy <- dummyVars("~ .", data = train_features)
+
+# Apply encoding safely
+encoded_train <- data.frame(predict(dummy, newdata = train_features))
+encoded_test  <- data.frame(predict(dummy, newdata = df_test))
+
+# Add target back
+encoded_train$SalePrice <- df_train$SalePrice
+
+# Check results
+head(encoded_train)
+head(encoded_test)
+
+```
+
+```{r}
+
+head(encoded_train)
+```
+
+```{r}
+
+
+# Histogram of SalePrice
+ggplot(encoded_train, aes(x = SalePrice)) +
+  geom_histogram(fill = "skyblue", color = "white", bins = 30) +
+  labs(title = "Distribution of SalePrice", x = "Sale Price", y = "Count")
+
+# Log-transform view (it's skewed)
+ggplot(encoded_train, aes(x = log(SalePrice))) + 
+  geom_histogram(fill = "orange", color = "white", bins = 30) +
+  labs(title = "Log-Transformed SalePrice", x = "log(SalePrice)", y = "Count")
+
+```
+
+#### log of the target to prevent right skewd
+
+```{r}
+encoded_train$SalePrice <- log(encoded_train$SalePrice)
+```
+
+```{r}
+ggplot(encoded_train, aes(x = SalePrice)) +
+  geom_histogram(fill = "skyblue", color = "white", bins = 30) +
+  labs(title = "Distribution of SalePrice", x = "Sale Price", y = "Count")
+```
+
+```{r}
+head(encoded_train)
+```
+
+# Model Prediction And Evaluation
+
+```{r}
+set.seed(123)  # for reproducibility
+train_index <- createDataPartition(encoded_train$SalePrice, p = 0.8, list = FALSE)
+train_data <- encoded_train[train_index, ]
+valid_data <- encoded_train[-train_index, ]
+
+
+```
+
+### Linear Regression
+
+```{r , echo=TRUE, message=FALSE, warning=FALSE}
+# Train model
+lm_model <- train(
+  SalePrice ~ ., 
+  data = train_data,
+  method = "lm"
+)
+
+# Predict on validation data
+lm_preds <- predict(lm_model, newdata = valid_data)
+
+# Evaluate
+lm_rmse <- RMSE(lm_preds, valid_data$SalePrice)
+lm_r2 <- R2(lm_preds, valid_data$SalePrice)
+
+cat("Linear Regression RMSE:", lm_rmse, "\n")
+cat("Linear Regression R²:", lm_r2, "\n")
+
+
+```
+
+### Random Forest
+
+```{r , echo=TRUE, message=FALSE, warning=FALSE}
+
+
+library(randomForest)
+
+rf_model <- train(
+  SalePrice ~ .,
+  data = train_data,
+  method = "rf",
+  trControl = trainControl(method = "cv", number = 5),  # 5-fold cross-validation
+  tuneLength = 4
+)
+
+# Predict on validation data
+rf_preds <- predict(rf_model, newdata = valid_data)
+
+# Evaluate
+rf_rmse <- RMSE(rf_preds, valid_data$SalePrice)
+rf_r2 <- R2(rf_preds, valid_data$SalePrice)
+
+cat("Random Forest RMSE:", rf_rmse, "\n")
+cat("Random Forest R²:", rf_r2, "\n")
+
+```
+
+### XGBOOST
+
+```{r}
+
+library(xgboost)
+library(caret)
+
+train_x <- as.matrix(train_data[, setdiff(names(train_data), "SalePrice")])
+train_y <- train_data$SalePrice
+
+valid_x <- as.matrix(valid_data[, setdiff(names(valid_data), "SalePrice")])
+valid_y <- valid_data$SalePrice
+
+
+set.seed(123)
+
+xgb_model <- xgboost(
+  data = train_x,
+  label = train_y,
+  nrounds = 500,        # number of boosting rounds
+  max_depth = 6,        # tree depth
+  eta = 0.05,           # learning rate
+  subsample = 0.8,      # row subsampling
+  colsample_bytree = 0.8, # feature subsampling
+  objective = "reg:squarederror", # regression
+  verbose = 0           # no printing
+)
+
+xgb_preds <- predict(xgb_model, newdata = valid_x)
+
+xgb_rmse <- RMSE(xgb_preds, valid_y)
+xgb_r2   <- R2(xgb_preds, valid_y)
+
+cat("XGBoost RMSE:", xgb_rmse, "\n")
+cat("XGBoost R²:", xgb_r2, "\n")
+
+
+importance <- xgb.importance(feature_names = colnames(train_x), model = xgb_model)
+xgb.plot.importance(importance_matrix = importance[1:20, ])
+
+
+```
+
+### Lasso Regression
+
+```{r, echo=TRUE, message=FALSE, warning=FALSE}
+
+library(caret)
+library(glmnet)
+
+# Set up training control with 5-fold CV
+train_control <- trainControl(method = "cv", number = 5)
+
+# Train Lasso model using caret
+set.seed(123)
+lasso_model <- train(
+  SalePrice ~ ., 
+  data = train_data,
+  method = "glmnet",
+  trControl = train_control,
+  tuneGrid = expand.grid(
+    alpha = 1,                # Lasso
+    lambda = seq(0.0001, 1, length = 50)  
+  )
+)
+
+
+best_lambda <- lasso_model$bestTune$lambda
+cat("Best lambda:", best_lambda, "\n")
+
+# Predict on validation set
+lasso_preds <- predict(lasso_model, newdata = valid_data)
+
+# Evaluate
+lasso_rmse <- RMSE(lasso_preds, valid_data$SalePrice)
+lasso_r2 <- R2(lasso_preds, valid_data$SalePrice)
+
+cat("Lasso RMSE:", lasso_rmse, "\n")
+cat("Lasso R²:", lasso_r2, "\n")
+
+```
+
+```         
+```
+
+#### Lasso Regression Taking Into Account Overfitting(Validation vs Train Prediction)
+
+```{r, warning=FALSE, message=FALSE}
+library(caret)
+library(glmnet)
+
+# Set up training control with 5-fold CV
+train_control <- trainControl(method = "cv", number = 5)
+
+# Train Lasso model using caret
+set.seed(123)
+lasso_model <- train(
+  SalePrice ~ ., 
+  data = train_data,
+  method = "glmnet",
+  trControl = train_control,
+  tuneGrid = expand.grid(
+    alpha = 1,                # Lasso
+    lambda = seq(0.0001, 1, length = 50) 
+  )
+)
+
+
+best_lambda <- lasso_model$bestTune$lambda
+cat("Best lambda:", best_lambda, "\n")
+
+# Predict on training set
+train_preds <- predict(lasso_model, newdata = train_data)
+train_rmse <- RMSE(train_preds, train_data$SalePrice)
+train_r2   <- R2(train_preds, train_data$SalePrice)
+
+# Predict on validation set
+lasso_preds <- predict(lasso_model, newdata = valid_data)
+valid_rmse <- RMSE(lasso_preds, valid_data$SalePrice)
+valid_r2   <- R2(lasso_preds, valid_data$SalePrice)
+
+cat("Lasso Train RMSE:", train_rmse, "\n")
+cat("Lasso Train R²:", train_r2, "\n")
+cat("Lasso Validation RMSE:", valid_rmse, "\n")
+cat("Lasso Validation R²:", valid_r2, "\n")
+
+
+
+
+# Predicted vs Actual for validation set
+val_df <- data.frame(
+  Actual = valid_data$SalePrice,
+  Predicted = lasso_preds
+)
+
+ggplot(val_df, aes(x = Actual, y = Predicted)) +
+  geom_point(alpha = 0.6, color = "steelblue") +
+  geom_abline(intercept = 0, slope = 1, color = "red", linetype = "dashed") +
+  labs(
+    title = "Lasso Regression: Predicted vs Actual SalePrice",
+    x = "Actual SalePrice",
+    y = "Predicted SalePrice"
+  ) +
+  theme_minimal()
+
+```
+
+```{r}
+
+
+```
